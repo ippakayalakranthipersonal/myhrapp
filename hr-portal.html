@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Eighty20 — HR Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.22.5/babel.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'DM Sans',sans-serif;background:#f0f2f7;}
+    input:focus{outline:none;}
+    button{font-family:'DM Sans',sans-serif;}
+    ::-webkit-scrollbar{width:5px;}
+    ::-webkit-scrollbar-thumb{background:#c5c5d6;border-radius:4px;}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+/* ── Icons ── */
+const ico = (cls) => ({ size=16, color, style={} }) =>
+  <i className={cls} style={{ fontSize:size, color, lineHeight:1, display:'inline-flex', alignItems:'center', ...style }}/>;
+
+const Users           = ico("fas fa-users");
+const LayoutDashboard = ico("fas fa-tachometer-alt");
+const SettingsIcon    = ico("fas fa-cog");
+const LogOut          = ico("fas fa-sign-out-alt");
+const Search          = ico("fas fa-search");
+const Mail            = ico("fas fa-envelope");
+const Phone           = ico("fas fa-phone");
+const MapPin          = ico("fas fa-map-marker-alt");
+const Calendar        = ico("fas fa-calendar-alt");
+const Briefcase       = ico("fas fa-briefcase");
+const Building2       = ico("fas fa-building");
+const Bell            = ico("fas fa-bell");
+const ArrowLeft       = ico("fas fa-arrow-left");
+const TrendingUp      = ico("fas fa-chart-line");
+const UserCheck       = ico("fas fa-user-check");
+const Clock           = ico("fas fa-clock");
+const ChevronRight    = ico("fas fa-chevron-right");
+const Eye             = ico("fas fa-eye");
+const EyeOff          = ico("fas fa-eye-slash");
+const DollarSign      = ico("fas fa-dollar-sign");
+const Award           = ico("fas fa-award");
+const Shield          = ico("fas fa-shield-alt");
+const UserTie         = ico("fas fa-user-tie");
+const MobileAlt       = ico("fas fa-mobile-alt");
+const CheckCircle     = ico("fas fa-check-circle");
+const TimesCircle     = ico("fas fa-times-circle");
+const Announce        = ico("fas fa-bullhorn");
+const Home            = ico("fas fa-home");
+
+/* ── Data ── */
+const COLORS = ["#5C33F6","#10b981","#f59e0b","#ef4444","#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f97316","#6366f1"];
+
+const EMPLOYEES = [
+  {id:1, name:"Admin User", ini:"AU", role:"HR Administrator", dept:"HR", email:"admin@eighty20.com", phone:"+91 8008237320", loc:"India", joined:"Jan 1, 2024", status:"Active", eid:"EMP001", mgr:"CEO", type:"Full-time", c:0},
+  {id:2, name:"Employee 2", ini:"E2", role:"Employee", dept:"HR", email:"employee2@eighty20.com", phone:"+91 9392237320", loc:"India", joined:"Jan 1, 2024", status:"Active", eid:"EMP002", mgr:"Admin User", type:"Full-time", c:1},
+];
+
+const ANNOUNCEMENTS = [
+  { id:1, title:"Q2 Performance Reviews", body:"Performance review cycle starts June 1st. Please complete self-assessments by May 25th.", date:"May 8, 2026", tag:"Important" },
+  { id:2, title:"Office Closed — Public Holiday", body:"The office will be closed on May 20th for the public holiday. Enjoy the long weekend!", date:"May 7, 2026", tag:"Holiday" },
+  { id:3, title:"New Health Benefits Package", body:"We've upgraded our health benefits. Check your email for the updated policy document.", date:"May 5, 2026", tag:"Benefits" },
+];
+
+const DEPTS = ["All","Engineering","Product","Design","HR","Marketing","Finance","Sales"];
+
+const DS = {
+  Engineering:{ background:"#ede9fe", color:"#6d28d9" },
+  Product:    { background:"#dbeafe", color:"#1d4ed8" },
+  Design:     { background:"#fce7f3", color:"#be185d" },
+  HR:         { background:"#d1fae5", color:"#065f46" },
+  Marketing:  { background:"#ffedd5", color:"#c2410c" },
+  Finance:    { background:"#fef3c7", color:"#92400e" },
+  Sales:      { background:"#e0f2fe", color:"#075985" },
+};
+
+const TAG_STYLE = {
+  Important: { background:"#fee2e2", color:"#dc2626" },
+  Holiday:   { background:"#d1fae5", color:"#065f46" },
+  Benefits:  { background:"#dbeafe", color:"#1d4ed8" },
+};
+
+const C = {
+  sidebar:"#13152b", primary:"#5C33F6", pLight:"#ede9fe",
+  bg:"#f0f2f7", white:"#ffffff", t1:"#13152b",
+  t2:"#6b7280", border:"#e5e7eb",
+  ok:"#10b981", warn:"#f59e0b", danger:"#ef4444",
+};
+
+function Av({ e, sz=40 }) {
+  return <div style={{ width:sz, height:sz, borderRadius:"50%", background:COLORS[e.c%COLORS.length], color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontSize:sz*.34, fontWeight:700, flexShrink:0 }}>{e.ini}</div>;
+}
+
+/* ══════════════ LOGIN ══════════════ */
+function Login({ onLogin }) {
+  const [tab,    setTab]   = useState("admin");
+  const [email,  setEmail] = useState("admin@eighty20.com");
+  const [pw,     setPw]    = useState("");
+  const [showPw, setShowPw]= useState(false);
+  const [phone,  setPhone] = useState("");
+  const [err,    setErr]   = useState("");
+  const [ld,     setLd]    = useState(false);
+
+  const switchTab = (t) => { setTab(t); setErr(""); setPw(""); setPhone(""); };
+
+  const loginAdmin = () => {
+    if (pw !== "hr2024") { setErr("Incorrect password. Hint: hr2024"); return; }
+    setLd(true); setTimeout(() => { setLd(false); onLogin({ role:"admin", emp:null }); }, 700);
+  };
+
+  const loginEmployee = () => {
+    const digits = phone.replace(/\D/g,"");
+    const found  = EMPLOYEES.find(e => e.phone.replace(/\D/g,"").endsWith(digits) || digits.endsWith(e.phone.replace(/\D/g,"").slice(-10)));
+    if (!found) { setErr("No employee found with this number."); return; }
+    setLd(true); setTimeout(() => { setLd(false); onLogin({ role:"employee", emp:found }); }, 700);
+  };
+
+  return (
+    <div style={{ display:"flex", height:"100vh" }}>
+      {/* Brand panel */}
+      <div style={{ flex:1, background:"linear-gradient(145deg,#3b14d4,#5C33F6 55%,#7c3aed)", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:60, position:"relative", overflow:"hidden" }}>
+        <div style={{ position:"absolute", top:-100, left:-100, width:320, height:320, borderRadius:"50%", background:"rgba(255,255,255,.05)" }}/>
+        <div style={{ position:"absolute", bottom:-80, right:-80, width:260, height:260, borderRadius:"50%", background:"rgba(255,255,255,.07)" }}/>
+        <div style={{ position:"relative", zIndex:1, textAlign:"center", maxWidth:400 }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, marginBottom:52 }}>
+            <div style={{ width:50, height:50, background:"rgba(255,255,255,.2)", borderRadius:14, display:"flex", alignItems:"center", justifyContent:"center" }}><Users size={28} color="#fff"/></div>
+            <span style={{ color:"#fff", fontSize:28, fontWeight:700 }}>Eighty20</span>
+          </div>
+          <h2 style={{ color:"#fff", fontSize:34, fontWeight:700, lineHeight:1.25, marginBottom:16 }}>People-first HR,<br/>Simplified.</h2>
+          <p style={{ color:"rgba(255,255,255,.72)", fontSize:15, lineHeight:1.75 }}>Manage your workforce, track performance, and build a thriving team culture — all in one place.</p>
+          <div style={{ display:"flex", gap:14, marginTop:44, justifyContent:"center" }}>
+            {[["fas fa-shield-alt","Admin","Full access"],["fas fa-user","Employee","Self-service"]].map(([ic,lbl,desc]) => (
+              <div key={lbl} style={{ background:"rgba(255,255,255,.12)", borderRadius:14, padding:"18px 24px", textAlign:"center", flex:1 }}>
+                <i className={ic} style={{ fontSize:24, color:"#fff", marginBottom:10, display:"block" }}/>
+                <p style={{ color:"#fff", fontWeight:600, fontSize:14 }}>{lbl}</p>
+                <p style={{ color:"rgba(255,255,255,.6)", fontSize:12, marginTop:3 }}>{desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Form panel */}
+      <div style={{ width:500, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:60, background:"#fff" }}>
+        <div style={{ width:"100%", maxWidth:380 }}>
+          <h1 style={{ fontSize:26, fontWeight:700, color:C.t1, marginBottom:6 }}>Welcome back 👋</h1>
+          <p style={{ color:C.t2, fontSize:14, marginBottom:28 }}>Sign in to your Eighty20 HR portal</p>
+
+          {/* Role tabs */}
+          <div style={{ display:"flex", background:"#f4f5f9", borderRadius:12, padding:4, marginBottom:28 }}>
+            {[["admin","Admin","fas fa-shield-alt"],["employee","Employee","fas fa-user"]].map(([id,lbl,ic]) => (
+              <button key={id} onClick={() => switchTab(id)}
+                style={{ flex:1, padding:"10px 0", borderRadius:9, border:"none", cursor:"pointer", fontSize:14, fontWeight:600, background:tab===id?"#fff":"transparent", color:tab===id?C.primary:C.t2, boxShadow:tab===id?"0 1px 6px rgba(0,0,0,.1)":"none", display:"flex", alignItems:"center", justifyContent:"center", gap:7, transition:"all .2s" }}>
+                <i className={ic} style={{ fontSize:13 }}/>{lbl}
+              </button>
+            ))}
+          </div>
+
+          {/* Admin form */}
+          {tab==="admin" && (
+            <div>
+              <div style={{ background:C.pLight, borderRadius:10, padding:"10px 14px", marginBottom:20, display:"flex", alignItems:"center", gap:10 }}>
+                <Shield size={14} color={C.primary}/>
+                <span style={{ fontSize:13, color:C.primary, fontWeight:500 }}>Administrator access — full portal control</span>
+              </div>
+              <label style={{ display:"block", fontSize:13, fontWeight:600, color:C.t1, marginBottom:7 }}>Email Address</label>
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                style={{ width:"100%", padding:"12px 14px", border:`1.5px solid ${C.border}`, borderRadius:10, fontSize:14, color:C.t1, background:"#fafafa", fontFamily:"inherit", marginBottom:16 }}
+                onFocus={e=>e.target.style.borderColor=C.primary} onBlur={e=>e.target.style.borderColor=C.border}/>
+              <label style={{ display:"block", fontSize:13, fontWeight:600, color:C.t1, marginBottom:7 }}>Password</label>
+              <div style={{ position:"relative", marginBottom:err?8:22 }}>
+                <input type={showPw?"text":"password"} value={pw} placeholder="Enter password"
+                  onChange={e=>{setPw(e.target.value);setErr("");}}
+                  onKeyDown={e=>e.key==="Enter"&&loginAdmin()}
+                  style={{ width:"100%", padding:"12px 42px 12px 14px", border:`1.5px solid ${err?C.danger:C.border}`, borderRadius:10, fontSize:14, color:C.t1, background:"#fafafa", fontFamily:"inherit" }}
+                  onFocus={e=>e.target.style.borderColor=err?C.danger:C.primary}
+                  onBlur={e=>e.target.style.borderColor=err?C.danger:C.border}/>
+                <button onClick={()=>setShowPw(!showPw)} style={{ position:"absolute", right:13, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:C.t2, display:"flex", padding:0 }}>
+                  {showPw?<EyeOff size={17}/>:<Eye size={17}/>}
+                </button>
+              </div>
+              {err && <p style={{ color:C.danger, fontSize:13, marginBottom:14 }}>{err}</p>}
+              <button onClick={loginAdmin} disabled={ld} style={{ width:"100%", padding:13, background:C.primary, color:"#fff", border:"none", borderRadius:10, fontSize:15, fontWeight:600, cursor:"pointer", opacity:ld?.75:1 }}>
+                {ld?"Signing in…":"Sign In as Admin →"}
+              </button>
+              <p style={{ textAlign:"center", color:C.t2, fontSize:12, marginTop:14 }}>Demo password: <span style={{ color:C.primary, fontWeight:600 }}>hr2024</span></p>
+            </div>
+          )}
+
+          {/* Employee form */}
+          {tab==="employee" && (
+            <div>
+              <div style={{ background:"#d1fae5", borderRadius:10, padding:"10px 14px", marginBottom:20, display:"flex", alignItems:"center", gap:10 }}>
+                <MobileAlt size={14} color="#065f46"/>
+                <span style={{ fontSize:13, color:"#065f46", fontWeight:500 }}>Enter your registered mobile number</span>
+              </div>
+              <label style={{ display:"block", fontSize:13, fontWeight:600, color:C.t1, marginBottom:7 }}>Mobile Number</label>
+              <div style={{ display:"flex", border:`1.5px solid ${err?C.danger:C.border}`, borderRadius:10, overflow:"hidden", background:"#fafafa", marginBottom:err?8:22 }}
+                onFocus={()=>{}} >
+                <div style={{ display:"flex", alignItems:"center", gap:6, padding:"12px 12px", background:"#f0f2f7", borderRight:`1.5px solid ${C.border}`, cursor:"pointer", flexShrink:0 }}>
+                  <span style={{ fontSize:20 }}>🇮🇳</span>
+                  <span style={{ fontSize:14, fontWeight:600, color:C.t1 }}>+91</span>
+                  <i className="fas fa-chevron-down" style={{ fontSize:10, color:C.t2 }}/>
+                </div>
+                <input type="tel" value={phone} placeholder="Enter Mobile Number"
+                  onChange={e=>{setPhone(e.target.value);setErr("");}}
+                  onKeyDown={e=>e.key==="Enter"&&loginEmployee()}
+                  style={{ flex:1, padding:"12px 14px", border:"none", fontSize:14, color:C.t1, background:"#fafafa", fontFamily:"inherit", outline:"none" }}/>
+              </div>
+              {err && <p style={{ color:C.danger, fontSize:13, marginBottom:14 }}>{err}</p>}
+              <button onClick={loginEmployee} disabled={ld} style={{ width:"100%", padding:13, background:C.ok, color:"#fff", border:"none", borderRadius:10, fontSize:15, fontWeight:600, cursor:"pointer", opacity:ld?.75:1 }}>
+                {ld?"Verifying…":"Login with Mobile →"}
+              </button>
+              <div style={{ marginTop:18, background:"#fafafa", borderRadius:10, padding:14, border:`1px solid ${C.border}` }}>
+                <p style={{ fontSize:12, color:C.t2 }}>📱 Enter your registered <strong>+91</strong> mobile number to receive OTP</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ SHARED SIDEBAR ══════════════ */
+function Sidebar({ page, setPage, onLogout, nav, userLabel, userRole, userEmp }) {
+  const [hov, setHov] = useState(null);
+  const initials = userLabel.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  return (
+    <div style={{ width:230, background:C.sidebar, display:"flex", flexDirection:"column", flexShrink:0, padding:"22px 0" }}>
+      <div style={{ padding:"0 18px 22px", borderBottom:"1px solid rgba(255,255,255,.08)" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ width:36, height:36, background:C.primary, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center" }}><Users size={20} color="#fff"/></div>
+          <span style={{ color:"#fff", fontSize:17, fontWeight:700 }}>Eighty20</span>
+        </div>
+      </div>
+      <nav style={{ flex:1, padding:"14px 10px" }}>
+        <p style={{ color:"rgba(255,255,255,.3)", fontSize:10, fontWeight:700, letterSpacing:".1em", textTransform:"uppercase", padding:"0 8px", marginBottom:8 }}>{userRole==="admin"?"MAIN MENU":"MY PORTAL"}</p>
+        {nav.map(({ id, label, Icon }) => {
+          const active = page===id; const h = hov===id;
+          return (
+            <button key={id} onClick={()=>setPage(id)} onMouseEnter={()=>setHov(id)} onMouseLeave={()=>setHov(null)}
+              style={{ display:"flex", alignItems:"center", gap:11, width:"100%", padding:"10px 10px", borderRadius:8, border:"none", cursor:"pointer", background:active?C.primary:h?"rgba(255,255,255,.07)":"transparent", color:active||h?"#fff":"rgba(255,255,255,.48)", fontSize:13.5, fontWeight:active?600:400, textAlign:"left", marginBottom:2 }}>
+              <Icon size={17}/>{label}
+              {id==="employees" && <span style={{ marginLeft:"auto", background:"rgba(255,255,255,.15)", color:"#fff", padding:"1px 8px", borderRadius:10, fontSize:11 }}>{EMPLOYEES.length}</span>}
+            </button>
+          );
+        })}
+      </nav>
+      <div style={{ padding:"14px 10px", borderTop:"1px solid rgba(255,255,255,.08)" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 10px", marginBottom:4 }}>
+          {userEmp ? <Av e={userEmp} sz={34}/> : <div style={{ width:34, height:34, borderRadius:"50%", background:C.primary, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, fontWeight:700 }}>{initials}</div>}
+          <div>
+            <p style={{ color:"#fff", fontSize:13, fontWeight:600 }}>{userLabel}</p>
+            <p style={{ color:"rgba(255,255,255,.4)", fontSize:11 }}>{userRole==="admin"?"HR Administrator":userEmp?.role}</p>
+          </div>
+        </div>
+        <button onClick={onLogout}
+          style={{ display:"flex", alignItems:"center", gap:10, width:"100%", padding:"9px 10px", borderRadius:8, border:"none", cursor:"pointer", background:"transparent", color:"rgba(255,255,255,.45)", fontSize:13.5, textAlign:"left" }}
+          onMouseEnter={e=>{e.currentTarget.style.background="rgba(255,255,255,.07)";e.currentTarget.style.color="#fff";}}
+          onMouseLeave={e=>{e.currentTarget.style.background="transparent";e.currentTarget.style.color="rgba(255,255,255,.45)";}}>
+          <LogOut size={17}/> Sign Out
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ TOP BAR ══════════════ */
+const PAGE_LABELS = { dashboard:"Dashboard", employees:"Employee Directory", attendance:"Attendance", payroll:"Payroll", performance:"Performance", settings:"Settings", home:"Home", profile:"My Profile", myattendance:"Attendance", team:"My Team" };
+
+function TopBar({ page, badge, badgeColor }) {
+  return (
+    <div style={{ height:60, background:"#fff", borderBottom:`1px solid ${C.border}`, display:"flex", alignItems:"center", padding:"0 28px", justifyContent:"space-between", flexShrink:0 }}>
+      <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+        <span style={{ color:C.t2, fontSize:13 }}>Eighty20</span>
+        <ChevronRight size={13} color={C.t2}/>
+        <span style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{PAGE_LABELS[page]||page}</span>
+        {badge && <span style={{ background:badgeColor+"22", color:badgeColor, fontSize:11, fontWeight:600, padding:"2px 10px", borderRadius:20, marginLeft:4 }}>{badge}</span>}
+      </div>
+      <button style={{ width:34, height:34, borderRadius:"50%", background:"#f0f2f7", border:"none", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", position:"relative" }}>
+        <Bell size={17} color={C.t2}/>
+        <span style={{ position:"absolute", top:7, right:7, width:7, height:7, background:C.danger, borderRadius:"50%", border:"2px solid #fff" }}/>
+      </button>
+    </div>
+  );
+}
+
+/* ══════════════ ADMIN DASHBOARD ══════════════ */
+function AdminDashboard({ setPage }) {
+  const active = EMPLOYEES.filter(e=>e.status==="Active").length;
+  const onLeave = EMPLOYEES.filter(e=>e.status==="On Leave").length;
+  const depts = [...new Set(EMPLOYEES.map(e=>e.dept))].length;
+  const STATS = [
+    { label:"Total Employees", val:EMPLOYEES.length, Icon:Users,     col:"#5C33F6", bg:"#ede9fe", sub:"+3 this month" },
+    { label:"Active Today",    val:active,           Icon:UserCheck, col:"#10b981", bg:"#d1fae5", sub:"Working today" },
+    { label:"On Leave",        val:onLeave,          Icon:Clock,     col:"#f59e0b", bg:"#fef3c7", sub:"Currently away" },
+    { label:"Departments",     val:depts,            Icon:Building2, col:"#3b82f6", bg:"#dbeafe", sub:"Across org" },
+  ];
+  const deptRows = [...new Set(EMPLOYEES.map(e=>e.dept))].map(d=>({ d, n:EMPLOYEES.filter(e=>e.dept===d).length }));
+  return (
+    <div style={{ padding:28 }}>
+      <h1 style={{ fontSize:22, fontWeight:700, color:C.t1, marginBottom:4 }}>Dashboard</h1>
+      <p style={{ color:C.t2, fontSize:14, marginBottom:24 }}>Welcome back, Admin! Here's your team overview.</p>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:16, marginBottom:24 }}>
+        {STATS.map(s => (
+          <div key={s.label} style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
+              <span style={{ color:C.t2, fontSize:13, fontWeight:500 }}>{s.label}</span>
+              <div style={{ width:38, height:38, background:s.bg, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center" }}><s.Icon size={19} color={s.col}/></div>
+            </div>
+            <div style={{ fontSize:30, fontWeight:700, color:C.t1, marginBottom:5 }}>{s.val}</div>
+            <div style={{ fontSize:12, color:C.t2 }}>{s.sub}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"2fr 1fr", gap:16 }}>
+        <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:18 }}>
+            <h3 style={{ fontSize:15, fontWeight:700, color:C.t1 }}>Recent Employees</h3>
+            <button onClick={()=>setPage("employees")} style={{ color:C.primary, fontSize:13, fontWeight:500, background:"none", border:"none", cursor:"pointer" }}>View all →</button>
+          </div>
+          {EMPLOYEES.slice(0,6).map((e,i) => (
+            <div key={e.id} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 0", borderBottom:i<5?`1px solid ${C.border}`:"none" }}>
+              <Av e={e} sz={38}/>
+              <div style={{ flex:1 }}>
+                <p style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{e.name}</p>
+                <p style={{ fontSize:12, color:C.t2 }}>{e.role}</p>
+              </div>
+              <span style={{ ...DS[e.dept], padding:"3px 10px", borderRadius:20, fontSize:11, fontWeight:500 }}>{e.dept}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+          <h3 style={{ fontSize:15, fontWeight:700, color:C.t1, marginBottom:18 }}>By Department</h3>
+          {deptRows.map(({ d, n }) => {
+            const pct = Math.round((n/EMPLOYEES.length)*100);
+            const ds = DS[d]||{ background:"#f3f4f6", color:"#374151" };
+            return (
+              <div key={d} style={{ marginBottom:14 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                  <span style={{ fontSize:13, color:C.t1, fontWeight:500 }}>{d}</span>
+                  <span style={{ fontSize:13, color:C.t2 }}>{n}</span>
+                </div>
+                <div style={{ height:6, background:"#f0f2f7", borderRadius:3, overflow:"hidden" }}>
+                  <div style={{ height:"100%", width:`${pct}%`, background:ds.color, borderRadius:3 }}/>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ ADMIN DIRECTORY ══════════════ */
+function Directory({ onSelect }) {
+  const [q, setQ]       = useState("");
+  const [dept, setDept] = useState("All");
+  const [view, setView] = useState("grid");
+  const list = EMPLOYEES.filter(e => {
+    const m = e.name.toLowerCase().includes(q.toLowerCase()) || e.role.toLowerCase().includes(q.toLowerCase()) || e.email.toLowerCase().includes(q.toLowerCase());
+    return m && (dept==="All"||e.dept===dept);
+  });
+  return (
+    <div style={{ padding:28 }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:22 }}>
+        <div>
+          <h1 style={{ fontSize:22, fontWeight:700, color:C.t1, marginBottom:4 }}>Employee Directory</h1>
+          <p style={{ color:C.t2, fontSize:14 }}>{list.length} of {EMPLOYEES.length} employees</p>
+        </div>
+        <button style={{ padding:"10px 18px", background:C.primary, color:"#fff", border:"none", borderRadius:10, fontSize:14, fontWeight:600, cursor:"pointer" }}>+ Add Employee</button>
+      </div>
+      <div style={{ background:"#fff", borderRadius:14, padding:18, marginBottom:18, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+        <div style={{ display:"flex", gap:12, alignItems:"center", marginBottom:14 }}>
+          <div style={{ flex:1, position:"relative" }}>
+            <Search size={15} style={{ position:"absolute", left:13, top:"50%", transform:"translateY(-50%)", color:C.t2 }}/>
+            <input type="text" placeholder="Search by name, role or email…" value={q} onChange={e=>setQ(e.target.value)}
+              style={{ width:"100%", padding:"10px 14px 10px 38px", border:`1.5px solid ${C.border}`, borderRadius:10, fontSize:14, color:C.t1, background:"#fafafa", fontFamily:"inherit" }}
+              onFocus={e=>e.target.style.borderColor=C.primary} onBlur={e=>e.target.style.borderColor=C.border}/>
+          </div>
+          <div style={{ display:"flex", background:"#f0f2f7", borderRadius:8, padding:3 }}>
+            {[["grid","fas fa-th"],["list","fas fa-list"]].map(([v,ic]) => (
+              <button key={v} onClick={()=>setView(v)} style={{ padding:"6px 12px", borderRadius:6, border:"none", cursor:"pointer", background:view===v?"#fff":"transparent", boxShadow:view===v?"0 1px 3px rgba(0,0,0,.1)":"none", color:view===v?C.primary:C.t2, display:"flex", alignItems:"center" }}>
+                <i className={ic} style={{ fontSize:14 }}/>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+          {DEPTS.map(d => (
+            <button key={d} onClick={()=>setDept(d)} style={{ padding:"5px 14px", borderRadius:20, border:"1.5px solid", cursor:"pointer", fontSize:13, fontWeight:500, background:dept===d?C.primary:"transparent", borderColor:dept===d?C.primary:C.border, color:dept===d?"#fff":C.t2 }}>{d}</button>
+          ))}
+        </div>
+      </div>
+      {view==="grid" ? (
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:14 }}>
+          {list.map(e => (
+            <div key={e.id} onClick={()=>onSelect(e)}
+              style={{ background:"#fff", borderRadius:14, padding:22, cursor:"pointer", boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5", transition:"all .18s" }}
+              onMouseEnter={x=>{x.currentTarget.style.boxShadow="0 8px 28px rgba(92,51,246,.13)";x.currentTarget.style.transform="translateY(-2px)";}}
+              onMouseLeave={x=>{x.currentTarget.style.boxShadow="0 1px 4px rgba(0,0,0,.06)";x.currentTarget.style.transform="none";}}>
+              <div style={{ display:"flex", flexDirection:"column", alignItems:"center", textAlign:"center" }}>
+                <Av e={e} sz={60}/>
+                <p style={{ fontSize:15, fontWeight:700, color:C.t1, marginTop:12, marginBottom:2 }}>{e.name}</p>
+                <p style={{ fontSize:12, color:C.t2, marginBottom:8 }}>{e.role}</p>
+                <span style={{ ...DS[e.dept], padding:"4px 12px", borderRadius:20, fontSize:11, fontWeight:500, marginBottom:14 }}>{e.dept}</span>
+                <div style={{ width:"100%", display:"flex", flexDirection:"column", gap:5 }}>
+                  <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:5, color:C.t2, fontSize:12 }}><Mail size={11}/>{e.email}</div>
+                  <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:5, color:C.t2, fontSize:12 }}><MapPin size={11}/>{e.loc}</div>
+                </div>
+                <div style={{ marginTop:14, width:"100%", display:"flex", justifyContent:"space-between", alignItems:"center", paddingTop:14, borderTop:`1px solid ${C.border}` }}>
+                  <span style={{ fontSize:11, color:C.t2 }}>{e.eid}</span>
+                  <span style={{ fontSize:11, fontWeight:600, color:e.status==="Active"?C.ok:C.warn, display:"flex", alignItems:"center", gap:4 }}>
+                    <span style={{ width:6, height:6, borderRadius:"50%", background:e.status==="Active"?C.ok:C.warn, display:"inline-block" }}/>{e.status}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ background:"#fff", borderRadius:14, overflow:"hidden", boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"2fr 1.5fr 1fr 1fr auto", gap:14, padding:"11px 20px", background:"#fafafa", borderBottom:`1px solid ${C.border}` }}>
+            {["Employee","Contact","Department","Status",""].map(h => <span key={h} style={{ fontSize:11, fontWeight:700, color:C.t2, textTransform:"uppercase", letterSpacing:".06em" }}>{h}</span>)}
+          </div>
+          {list.map((e,i) => (
+            <div key={e.id} onClick={()=>onSelect(e)}
+              style={{ display:"grid", gridTemplateColumns:"2fr 1.5fr 1fr 1fr auto", gap:14, padding:"13px 20px", borderBottom:i<list.length-1?`1px solid ${C.border}`:"none", cursor:"pointer", alignItems:"center" }}
+              onMouseEnter={x=>x.currentTarget.style.background="#fafbff"}
+              onMouseLeave={x=>x.currentTarget.style.background="transparent"}>
+              <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+                <Av e={e} sz={36}/>
+                <div>
+                  <p style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{e.name}</p>
+                  <p style={{ fontSize:12, color:C.t2 }}>{e.role}</p>
+                </div>
+              </div>
+              <div>
+                <p style={{ fontSize:13, color:C.t1 }}>{e.email}</p>
+                <p style={{ fontSize:12, color:C.t2 }}>{e.phone}</p>
+              </div>
+              <span style={{ ...DS[e.dept], padding:"4px 12px", borderRadius:20, fontSize:11, fontWeight:500, display:"inline-block" }}>{e.dept}</span>
+              <span style={{ fontSize:12, fontWeight:600, color:e.status==="Active"?C.ok:C.warn, display:"flex", alignItems:"center", gap:5 }}>
+                <span style={{ width:6, height:6, borderRadius:"50%", background:e.status==="Active"?C.ok:C.warn, display:"inline-block" }}/>{e.status}
+              </span>
+              <ChevronRight size={15} color={C.t2}/>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ══════════════ PROFILE (shared) ══════════════ */
+function IRow({ Icon, label, value }) {
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+      <div style={{ width:36, height:36, background:C.pLight, borderRadius:9, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}><Icon size={16} color={C.primary}/></div>
+      <div>
+        <p style={{ fontSize:11, color:C.t2, fontWeight:600, textTransform:"uppercase", letterSpacing:".05em", marginBottom:2 }}>{label}</p>
+        <p style={{ fontSize:14, color:C.t1, fontWeight:500 }}>{value}</p>
+      </div>
+    </div>
+  );
+}
+function ICard({ title, children }) {
+  return (
+    <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+      <h3 style={{ fontSize:15, fontWeight:700, color:C.t1, marginBottom:18 }}>{title}</h3>
+      <div style={{ display:"flex", flexDirection:"column", gap:16 }}>{children}</div>
+    </div>
+  );
+}
+function Profile({ emp:e, onBack, showBack=true }) {
+  const [tab, setTab] = useState("personal");
+  const ds = DS[e.dept]||{ background:"#f3f4f6", color:"#374151" };
+  return (
+    <div style={{ padding:28 }}>
+      {showBack && <button onClick={onBack} style={{ display:"flex", alignItems:"center", gap:7, color:C.t2, background:"none", border:"none", cursor:"pointer", fontSize:14, marginBottom:22 }}><ArrowLeft size={15}/> Back to Directory</button>}
+      <div style={{ background:"#fff", borderRadius:16, padding:28, marginBottom:18, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:22 }}>
+          <Av e={e} sz={76}/>
+          <div style={{ flex:1 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:5 }}>
+              <h2 style={{ fontSize:22, fontWeight:700, color:C.t1 }}>{e.name}</h2>
+              <span style={{ fontSize:11, fontWeight:600, color:e.status==="Active"?C.ok:C.warn, background:e.status==="Active"?"#d1fae5":"#fef3c7", padding:"3px 10px", borderRadius:20, display:"flex", alignItems:"center", gap:5 }}>
+                <span style={{ width:6, height:6, borderRadius:"50%", background:e.status==="Active"?C.ok:C.warn, display:"inline-block" }}/>{e.status}
+              </span>
+            </div>
+            <p style={{ fontSize:14, color:C.t2, marginBottom:12 }}>{e.role}</p>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:14 }}>
+              <span style={{ ...ds, padding:"4px 14px", borderRadius:20, fontSize:12, fontWeight:500 }}>{e.dept}</span>
+              <span style={{ color:C.t2, fontSize:13, display:"flex", alignItems:"center", gap:5 }}><Briefcase size={13}/>{e.type}</span>
+              <span style={{ color:C.t2, fontSize:13, display:"flex", alignItems:"center", gap:5 }}><Calendar size={13}/>Joined {e.joined}</span>
+              <span style={{ color:C.t2, fontSize:13, display:"flex", alignItems:"center", gap:5 }}><MapPin size={13}/>{e.loc}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style={{ display:"flex", gap:3, marginBottom:18, background:"#fff", padding:5, borderRadius:12, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5", width:"fit-content" }}>
+        {[["personal","Personal Info"],["work","Work Details"],["documents","Documents"]].map(([id,lbl]) => (
+          <button key={id} onClick={()=>setTab(id)} style={{ padding:"8px 18px", borderRadius:8, border:"none", cursor:"pointer", fontSize:13, fontWeight:tab===id?600:400, background:tab===id?C.primary:"transparent", color:tab===id?"#fff":C.t2 }}>{lbl}</button>
+        ))}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
+        {tab==="personal" && <>
+          <ICard title="Contact Information"><IRow Icon={Mail} label="Email" value={e.email}/><IRow Icon={Phone} label="Phone" value={e.phone}/><IRow Icon={MapPin} label="Location" value={e.loc}/></ICard>
+          <ICard title="Employee Details"><IRow Icon={Award} label="Employee ID" value={e.eid}/><IRow Icon={Calendar} label="Join Date" value={e.joined}/><IRow Icon={Briefcase} label="Employment Type" value={e.type}/></ICard>
+        </>}
+        {tab==="work" && <>
+          <ICard title="Work Information"><IRow Icon={Building2} label="Department" value={e.dept}/><IRow Icon={Briefcase} label="Job Title" value={e.role}/><IRow Icon={Users} label="Manager" value={e.mgr}/></ICard>
+          <ICard title="Status"><IRow Icon={UserCheck} label="Work Status" value={e.status}/><IRow Icon={MapPin} label="Office" value={e.loc}/><IRow Icon={Calendar} label="Tenure" value={`Since ${e.joined}`}/></ICard>
+        </>}
+        {tab==="documents" && (
+          <div style={{ gridColumn:"1/-1", background:"#fff", borderRadius:14, padding:50, textAlign:"center", boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+            <div style={{ fontSize:52, marginBottom:12 }}>📄</div>
+            <p style={{ color:C.t1, fontWeight:600, marginBottom:6 }}>No documents uploaded yet</p>
+            <p style={{ color:C.t2, fontSize:14 }}>Upload offer letters, contracts, and certificates here.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Soon({ label }) {
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:60, textAlign:"center" }}>
+      <div style={{ fontSize:64, marginBottom:16 }}>🚧</div>
+      <h2 style={{ fontSize:20, fontWeight:700, color:C.t1, marginBottom:8 }}>{label} — Coming Soon</h2>
+      <p style={{ color:C.t2, fontSize:14 }}>This module is under construction.</p>
+    </div>
+  );
+}
+
+/* ══════════════ EMPLOYEE HOME ══════════════ */
+function EmployeeHome({ emp }) {
+  const working = EMPLOYEES.filter(e=>e.status==="Active");
+  const onLeave = EMPLOYEES.filter(e=>e.status==="On Leave");
+  const today = new Date().toLocaleDateString("en-US",{ weekday:"long", year:"numeric", month:"long", day:"numeric" });
+  return (
+    <div style={{ padding:28 }}>
+      <div style={{ background:"linear-gradient(135deg,#5C33F6,#7c3aed)", borderRadius:16, padding:"28px 32px", marginBottom:24, position:"relative", overflow:"hidden" }}>
+        <div style={{ position:"absolute", right:-30, top:-30, width:160, height:160, borderRadius:"50%", background:"rgba(255,255,255,.07)" }}/>
+        <p style={{ color:"rgba(255,255,255,.75)", fontSize:13, marginBottom:6 }}>{today}</p>
+        <h2 style={{ color:"#fff", fontSize:24, fontWeight:700, marginBottom:6 }}>Good day, {emp.name.split(" ")[0]}! 👋</h2>
+        <p style={{ color:"rgba(255,255,255,.75)", fontSize:14 }}>{emp.role} · {emp.dept} Department</p>
+        <div style={{ display:"flex", gap:16, marginTop:18, flexWrap:"wrap" }}>
+          {[["Employee ID",emp.eid],["Department",emp.dept],["Status",emp.status]].map(([l,v]) => (
+            <div key={l} style={{ background:"rgba(255,255,255,.15)", borderRadius:10, padding:"10px 18px" }}>
+              <p style={{ color:"rgba(255,255,255,.7)", fontSize:11, marginBottom:2 }}>{l}</p>
+              <p style={{ color:"#fff", fontWeight:600, fontSize:14 }}>{v}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:24 }}>
+        <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:16 }}>
+            <div style={{ width:36, height:36, background:"#d1fae5", borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center" }}><CheckCircle size={18} color={C.ok}/></div>
+            <div><h3 style={{ fontSize:15, fontWeight:700, color:C.t1 }}>Working Today</h3><p style={{ fontSize:12, color:C.t2 }}>{working.length} employees</p></div>
+          </div>
+          {working.map(e => (
+            <div key={e.id} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
+              <Av e={e} sz={32}/>
+              <div style={{ flex:1 }}><p style={{ fontSize:13, fontWeight:600, color:C.t1 }}>{e.name}</p><p style={{ fontSize:11, color:C.t2 }}>{e.role}</p></div>
+              <span style={{ width:8, height:8, borderRadius:"50%", background:C.ok, flexShrink:0 }}/>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+          <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:16 }}>
+              <div style={{ width:36, height:36, background:"#fef3c7", borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center" }}><TimesCircle size={18} color={C.warn}/></div>
+              <div><h3 style={{ fontSize:15, fontWeight:700, color:C.t1 }}>On Leave</h3><p style={{ fontSize:12, color:C.t2 }}>{onLeave.length} employees</p></div>
+            </div>
+            {onLeave.map(e => (
+              <div key={e.id} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
+                <Av e={e} sz={32}/>
+                <div><p style={{ fontSize:13, fontWeight:600, color:C.t1 }}>{e.name}</p><p style={{ fontSize:11, color:C.t2 }}>{e.dept}</p></div>
+              </div>
+            ))}
+          </div>
+          <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+            <h3 style={{ fontSize:14, fontWeight:700, color:C.t1, marginBottom:14 }}>Team Stats</h3>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+              {[["Total",EMPLOYEES.length,C.primary],["Active",working.length,C.ok],["On Leave",onLeave.length,C.warn],["Depts",[...new Set(EMPLOYEES.map(e=>e.dept))].length,"#3b82f6"]].map(([l,v,col]) => (
+                <div key={l} style={{ textAlign:"center", padding:"10px 0", borderRadius:10, background:"#fafafa" }}>
+                  <p style={{ fontSize:22, fontWeight:700, color:col }}>{v}</p>
+                  <p style={{ fontSize:11, color:C.t2, marginTop:2 }}>{l}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:18 }}>
+          <div style={{ width:36, height:36, background:"#ede9fe", borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center" }}><Announce size={17} color={C.primary}/></div>
+          <h3 style={{ fontSize:15, fontWeight:700, color:C.t1 }}>Company Announcements</h3>
+        </div>
+        {ANNOUNCEMENTS.map(a => (
+          <div key={a.id} style={{ padding:16, background:"#fafafa", borderRadius:12, border:`1px solid ${C.border}`, borderLeft:`3px solid ${C.primary}`, marginBottom:12 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:8 }}>
+              <h4 style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{a.title}</h4>
+              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <span style={{ ...TAG_STYLE[a.tag], padding:"2px 10px", borderRadius:20, fontSize:11, fontWeight:600 }}>{a.tag}</span>
+                <span style={{ fontSize:11, color:C.t2 }}>{a.date}</span>
+              </div>
+            </div>
+            <p style={{ fontSize:13, color:C.t2, lineHeight:1.6 }}>{a.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ EMPLOYEE ATTENDANCE ══════════════ */
+function EmployeeAttendance() {
+  const working = EMPLOYEES.filter(e=>e.status==="Active");
+  const onLeave = EMPLOYEES.filter(e=>e.status==="On Leave");
+  return (
+    <div style={{ padding:28 }}>
+      <h1 style={{ fontSize:22, fontWeight:700, color:C.t1, marginBottom:4 }}>Attendance Overview</h1>
+      <p style={{ color:C.t2, fontSize:14, marginBottom:24 }}>Today's attendance status across the organization.</p>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:16, marginBottom:24 }}>
+        {[[EMPLOYEES.length,"Total Employees",C.primary,C.pLight],[working.length,"Working Today",C.ok,"#d1fae5"],[onLeave.length,"On Leave",C.warn,"#fef3c7"]].map(([v,l,col,bg]) => (
+          <div key={l} style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5", textAlign:"center" }}>
+            <div style={{ width:56, height:56, background:bg, borderRadius:14, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 12px" }}>
+              <span style={{ fontSize:24, fontWeight:700, color:col }}>{v}</span>
+            </div>
+            <p style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{l}</p>
+          </div>
+        ))}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
+        <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:18 }}>
+            <span style={{ width:10, height:10, borderRadius:"50%", background:C.ok, display:"inline-block" }}/>
+            <h3 style={{ fontSize:15, fontWeight:700, color:C.t1 }}>Working Today ({working.length})</h3>
+          </div>
+          {working.map((e,i) => (
+            <div key={e.id} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 0", borderBottom:i<working.length-1?`1px solid ${C.border}`:"none" }}>
+              <Av e={e} sz={38}/>
+              <div style={{ flex:1 }}><p style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{e.name}</p><p style={{ fontSize:12, color:C.t2 }}>{e.role} · {e.dept}</p></div>
+              <span style={{ fontSize:11, fontWeight:600, color:C.ok, display:"flex", alignItems:"center", gap:4 }}><span style={{ width:6, height:6, borderRadius:"50%", background:C.ok, display:"inline-block" }}/>Active</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:"1px solid #f0f0f5" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:18 }}>
+            <span style={{ width:10, height:10, borderRadius:"50%", background:C.warn, display:"inline-block" }}/>
+            <h3 style={{ fontSize:15, fontWeight:700, color:C.t1 }}>On Leave ({onLeave.length})</h3>
+          </div>
+          {onLeave.length===0 ? <p style={{ fontSize:14, color:C.t2, textAlign:"center", padding:30 }}>No employees on leave today 🎉</p>
+          : onLeave.map((e,i) => (
+            <div key={e.id} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 0", borderBottom:i<onLeave.length-1?`1px solid ${C.border}`:"none" }}>
+              <Av e={e} sz={38}/>
+              <div style={{ flex:1 }}><p style={{ fontSize:14, fontWeight:600, color:C.t1 }}>{e.name}</p><p style={{ fontSize:12, color:C.t2 }}>{e.role} · {e.dept}</p></div>
+              <span style={{ fontSize:11, fontWeight:600, color:C.warn, display:"flex", alignItems:"center", gap:4 }}><span style={{ width:6, height:6, borderRadius:"50%", background:C.warn, display:"inline-block" }}/>Leave</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ EMPLOYEE TEAM ══════════════ */
+function EmployeeTeam({ emp }) {
+  const team = EMPLOYEES.filter(e=>e.dept===emp.dept);
+  return (
+    <div style={{ padding:28 }}>
+      <h1 style={{ fontSize:22, fontWeight:700, color:C.t1, marginBottom:4 }}>My Team</h1>
+      <p style={{ color:C.t2, fontSize:14, marginBottom:24 }}>{emp.dept} Department — {team.length} members</p>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:14 }}>
+        {team.map(e => (
+          <div key={e.id} style={{ background:"#fff", borderRadius:14, padding:22, boxShadow:"0 1px 4px rgba(0,0,0,.06)", border:`1px solid ${e.id===emp.id?C.primary:"#f0f0f5"}` }}>
+            <div style={{ display:"flex", flexDirection:"column", alignItems:"center", textAlign:"center" }}>
+              <div style={{ position:"relative" }}>
+                <Av e={e} sz={56}/>
+                {e.id===emp.id && <span style={{ position:"absolute", bottom:0, right:0, background:C.primary, color:"#fff", fontSize:9, fontWeight:700, padding:"2px 5px", borderRadius:8 }}>YOU</span>}
+              </div>
+              <p style={{ fontSize:14, fontWeight:700, color:C.t1, marginTop:10, marginBottom:3 }}>{e.name}</p>
+              <p style={{ fontSize:12, color:C.t2, marginBottom:10 }}>{e.role}</p>
+              <span style={{ fontSize:11, fontWeight:600, color:e.status==="Active"?C.ok:C.warn, display:"flex", alignItems:"center", gap:4 }}>
+                <span style={{ width:6, height:6, borderRadius:"50%", background:e.status==="Active"?C.ok:C.warn, display:"inline-block" }}/>{e.status}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ ROOT APP ══════════════ */
+const ADMIN_NAV = [
+  { id:"dashboard",   label:"Dashboard",   Icon:LayoutDashboard },
+  { id:"employees",   label:"Employees",   Icon:Users },
+  { id:"attendance",  label:"Attendance",  Icon:Clock },
+  { id:"payroll",     label:"Payroll",     Icon:DollarSign },
+  { id:"performance", label:"Performance", Icon:TrendingUp },
+  { id:"settings",    label:"Settings",    Icon:SettingsIcon },
+];
+const EMP_NAV = [
+  { id:"home",         label:"Home",       Icon:Home },
+  { id:"profile",      label:"My Profile", Icon:UserTie },
+  { id:"myattendance", label:"Attendance", Icon:Clock },
+  { id:"team",         label:"My Team",    Icon:Users },
+];
+
+function App() {
+  const [session, setSession] = useState(null);
+  const [page,    setPage]    = useState("dashboard");
+  const [sel,     setSel]     = useState(null);
+
+  const login  = (s) => { setSession(s); setPage(s.role==="admin"?"dashboard":"home"); };
+  const logout = ()  => { setSession(null); setPage("dashboard"); setSel(null); };
+  const go     = (p) => { setPage(p); setSel(null); };
+
+  if (!session) return <Login onLogin={login}/>;
+
+  const isAdmin = session.role==="admin";
+  const nav     = isAdmin ? ADMIN_NAV : EMP_NAV;
+  const badge   = isAdmin ? "Admin" : "Employee";
+  const badgeColor = isAdmin ? C.primary : C.ok;
+
+  return (
+    <div style={{ display:"flex", height:"100vh", fontFamily:"'DM Sans',sans-serif", background:C.bg, overflow:"hidden" }}>
+      <Sidebar page={page} setPage={go} onLogout={logout} nav={nav}
+        userLabel={isAdmin?"Admin User":session.emp.name}
+        userRole={session.role} userEmp={isAdmin?null:session.emp}/>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", overflow:"hidden" }}>
+        <TopBar page={page} badge={badge} badgeColor={badgeColor}/>
+        <main style={{ flex:1, overflowY:"auto" }}>
+          {isAdmin && page==="dashboard"   && <AdminDashboard setPage={go}/>}
+          {isAdmin && page==="employees"   && !sel && <Directory onSelect={e=>setSel(e)}/>}
+          {isAdmin && page==="employees"   && sel  && <Profile emp={sel} onBack={()=>setSel(null)}/>}
+          {isAdmin && page==="attendance"  && <Soon label="Attendance"/>}
+          {isAdmin && page==="payroll"     && <Soon label="Payroll"/>}
+          {isAdmin && page==="performance" && <Soon label="Performance"/>}
+          {isAdmin && page==="settings"    && <Soon label="Settings"/>}
+
+          {!isAdmin && page==="home"         && <EmployeeHome emp={session.emp}/>}
+          {!isAdmin && page==="profile"      && <Profile emp={session.emp} showBack={false}/>}
+          {!isAdmin && page==="myattendance" && <EmployeeAttendance/>}
+          {!isAdmin && page==="team"         && <EmployeeTeam emp={session.emp}/>}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
